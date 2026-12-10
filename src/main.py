@@ -1,5 +1,6 @@
 import cv2
 import math
+from collections import deque, Counter
 
 cam = cv2.VideoCapture(0)
 
@@ -16,6 +17,11 @@ x_min, x_max = 300, 550
 kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
 
 background = None
+
+history_size = 10
+confidence_threshold = 0.7
+
+gesture_history = deque(maxlen=history_size)
 
 while True:
     ret, frame = cam.read()
@@ -104,11 +110,39 @@ while True:
 
                 else:
                     gesture = "UNKNOWN"
-                
+
+
+
                 cv2.putText(result, f"Defects: {defect_count}",(10, 25), cv2.FONT_HERSHEY_SIMPLEX,0.6, (0, 255, 0), 2)
 
-        cv2.putText(frame, gesture,(x_min, y_min - 15),cv2.FONT_HERSHEY_SIMPLEX,0.8, (0, 255, 0), 2)
-        
+        stable_gesture = "WAITING"
+        confidence = 0.0
+
+        if gesture == "NO HAND":
+            gesture_history.clear()
+            stable_gesture = "NO HAND"
+
+        else:
+            gesture_history.append(gesture)
+
+            if len(gesture_history) == history_size:
+
+                most_common = Counter(gesture_history).most_common(1)
+
+                detected_gesture, count = most_common[0]
+
+                confidence = count / history_size
+
+                if confidence >= confidence_threshold:
+                    stable_gesture = detected_gesture
+
+                else:
+                    stable_gesture = "UNKNOWN"
+
+        cv2.putText(frame, f"Raw: {gesture}",(10, 30),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 255), 2)
+        cv2.putText(frame, f"Stable: {stable_gesture}",(10, 60),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 0), 2)
+        cv2.putText(frame, f"Confidence: {confidence:.0%}",(10, 90),cv2.FONT_HERSHEY_SIMPLEX,0.7, (255, 255, 255), 2)
+
         cv2.imshow("Hand Contour", result)
 
         hand = cv2.bitwise_and(roi, roi, mask=closing)
