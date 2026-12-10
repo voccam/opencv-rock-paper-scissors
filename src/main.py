@@ -39,6 +39,20 @@ while True:
         opening = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel)
         closing = cv2.morphologyEx(opening, cv2.MORPH_CLOSE, kernel)
 
+        result = roi.copy()
+
+        contours, _ = cv2.findContours(closing, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+        if len(contours) > 0:
+            contour = max(contours, key=cv2.contourArea)
+
+            if cv2.contourArea(contour) > 2000:
+                cv2.drawContours(result, [contour], -1, (0, 255, 0), 2)
+                x, y, w, h = cv2.boundingRect(contour)
+                cv2.rectangle(result, (x, y), (x+w, y+h), (0, 255, 255), 2)
+
+        cv2.imshow("Hand Contour", result)
+
         hand = cv2.bitwise_and(roi, roi, mask=closing)
 
         cv2.imshow("Background", background)
