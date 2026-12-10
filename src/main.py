@@ -42,6 +42,8 @@ while True:
 
         result = roi.copy()
 
+        gesture = "NO HAND"
+
         contours, _ = cv2.findContours(closing, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         if len(contours) > 0:
@@ -91,8 +93,22 @@ while True:
                                 cv2.line(result, start, far, (0, 255, 255), 1)
                                 cv2.line(result, end, far, (0, 255, 255), 1)
 
+                if defect_count == 0:
+                    gesture = "ROCK"
+
+                elif defect_count == 1:
+                    gesture = "SCISSORS"
+
+                elif defect_count in (3, 4):
+                    gesture = "PAPER"
+
+                else:
+                    gesture = "UNKNOWN"
+                
                 cv2.putText(result, f"Defects: {defect_count}",(10, 25), cv2.FONT_HERSHEY_SIMPLEX,0.6, (0, 255, 0), 2)
 
+        cv2.putText(frame, gesture,(x_min, y_min - 15),cv2.FONT_HERSHEY_SIMPLEX,0.8, (0, 255, 0), 2)
+        
         cv2.imshow("Hand Contour", result)
 
         hand = cv2.bitwise_and(roi, roi, mask=closing)
