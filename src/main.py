@@ -1,6 +1,9 @@
 import cv2
 import math
+import random
+import time
 from collections import deque, Counter
+from game import determine_winner
 
 cam = cv2.VideoCapture(0)
 
@@ -22,6 +25,16 @@ history_size = 10
 confidence_threshold = 0.7
 
 gesture_history = deque(maxlen=history_size)
+
+game_state = "IDLE"
+countdown_start = 0.0
+countdown_duration = 3.0
+player_move = None
+computer_move = None
+round_result = None
+player_score = 0
+computer_score = 0
+draw_score = 0
 
 while True:
     ret, frame = cam.read()
@@ -139,6 +152,23 @@ while True:
                 else:
                     stable_gesture = "UNKNOWN"
 
+        if game_state == "COUNTDOWN":
+            elapsed = time.monotonic() - countdown_start
+            remaining = countdown_duration - elapsed
+
+            if remaining <= 0:
+                player_move = stable_gesture
+                round_result = determine_winner(player_move, computer_move)
+
+                if round_result == "WIN":
+                    player_score += 1
+                elif round_result == "LOSE":
+                    computer_score += 1
+                elif round_result == "DRAW":
+                    draw_score += 1
+
+                game_state = "RESULT"
+
         cv2.putText(frame, f"Raw: {gesture}",(10, 30),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 255), 2)
         cv2.putText(frame, f"Stable: {stable_gesture}",(10, 60),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 0), 2)
         cv2.putText(frame, f"Confidence: {confidence:.0%}",(10, 90),cv2.FONT_HERSHEY_SIMPLEX,0.7, (255, 255, 255), 2)
@@ -146,6 +176,18 @@ while True:
         cv2.imshow("Hand Contour", result)
 
         hand = cv2.bitwise_and(roi, roi, mask=closing)
+
+    if game_state == "COUNTDOWN":
+        status = f"Play in: {math.ceil(remaining)}"
+    elif game_state == "RESULT":
+        status = f"{round_result}: {player_move} vs {computer_move}"
+    else:
+        status = "B: capture background | SPACE: play"
+
+    cv2.putText(frame, status, (10, 430), cv2.FONT_HERSHEY_SIMPLEX,
+                0.6, (0, 255, 255), 2)
+    cv2.putText(frame, f"You: {player_score} | Computer: {computer_score} | Draws: {draw_score}",
+                (10, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
     cv2.imshow("ROI", roi)
     cv2.imshow("Frame", frame)
@@ -158,6 +200,12 @@ while True:
 
     if key == ord('q'):
         break
+
+    if key == ord(' ') and background is not None and game_state != "COUNTDOWN":
+        gesture_history.clear()
+        computer_move = random.choice(("ROCK", "PAPER", "SCISSORS"))
+        countdown_start = time.monotonic()
+        game_state = "COUNTDOWN"
 
 cam.release()
 cv2.destroyAllWindows()
