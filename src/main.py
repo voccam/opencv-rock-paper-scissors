@@ -1,4 +1,5 @@
 import cv2
+import math
 
 cam = cv2.VideoCapture(0)
 
@@ -50,18 +51,51 @@ while True:
                 cv2.drawContours(result, [contour], -1, (0, 255, 0), 2)
                 x, y, w, h = cv2.boundingRect(contour)
                 cv2.rectangle(result, (x, y), (x+w, y+h), (0, 255, 255), 2)
+                hull = cv2.convexHull(contour)
+                cv2.drawContours(result, [hull], -1, (255, 0, 0), 2)
+
+                hull_indices = cv2.convexHull(contour, returnPoints=False)
+
+                defect_count = 0
+
+                if len(hull_indices) > 3:
+                    defects = cv2.convexityDefects(contour, hull_indices)
+
+                    if defects is not None:
+                        defects = defects.reshape(-1, 4)
+
+                        for i in range(defects.shape[0]):
+                            s, e, f, d = defects[i]
+
+                            start = tuple(contour[s][0])
+                            end = tuple(contour[e][0])
+                            far = tuple(contour[f][0])
+
+                            a = math.dist(start, end)
+                            b = math.dist(start, far)
+                            c = math.dist(end, far)
+
+                            if b == 0 or c == 0:
+                                continue
+
+                            cos_angle = (b**2 + c**2 - a**2) / (2*b*c)
+                            cos_angle = max(-1, min(1, cos_angle))
+
+                            angle = math.degrees(math.acos(cos_angle))
+                            depth = d / 256.0
+
+                            if angle < 90 and depth > 15:
+                                defect_count += 1
+
+                                cv2.circle(result, far, 4, (0, 0, 255), -1)
+                                cv2.line(result, start, far, (0, 255, 255), 1)
+                                cv2.line(result, end, far, (0, 255, 255), 1)
+
+                cv2.putText(result, f"Defects: {defect_count}",(10, 25), cv2.FONT_HERSHEY_SIMPLEX,0.6, (0, 255, 0), 2)
 
         cv2.imshow("Hand Contour", result)
 
         hand = cv2.bitwise_and(roi, roi, mask=closing)
-
-        cv2.imshow("Background", background)
-        cv2.imshow("Gray Difference", gray)
-        cv2.imshow("Blur", blur)
-        cv2.imshow("Threshold", thresh)
-        cv2.imshow("Opening", opening)
-        cv2.imshow("Closing", closing)
-        cv2.imshow("Isolated Hand", hand)
 
     cv2.imshow("ROI", roi)
     cv2.imshow("Frame", frame)
