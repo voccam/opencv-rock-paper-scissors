@@ -1,10 +1,25 @@
-def determine_winner(player_move, computer_move):
-    winning_moves = {"ROCK": "SCISSORS", "PAPER": "ROCK", "SCISSORS": "PAPER"}
+import random
 
-    if player_move not in winning_moves or computer_move not in winning_moves:
+GESTURES = ["ROCK", "PAPER", "SCISSORS"]
+
+
+def computer_choice():
+    return random.choice(GESTURES)
+
+
+def determine_winner(player, computer):
+
+    if player not in GESTURES or computer not in GESTURES:
         return "INVALID"
-    if player_move == computer_move:
+
+    if player == computer:
         return "DRAW"
-    if winning_moves[player_move] == computer_move:
+
+    if (
+        (player == "ROCK" and computer == "SCISSORS")
+        or (player == "PAPER" and computer == "ROCK")
+        or (player == "SCISSORS" and computer == "PAPER")
+    ):
         return "WIN"
+
     return "LOSE"
