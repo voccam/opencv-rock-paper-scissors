@@ -4,6 +4,7 @@ import random
 import time
 from collections import deque, Counter
 from game import determine_winner
+from interface import draw_interface
 
 cam = cv2.VideoCapture(0)
 
@@ -26,7 +27,9 @@ confidence_threshold = 0.7
 
 gesture_history = deque(maxlen=history_size)
 
-game_state = "IDLE"
+game_state = "WAITING"
+debug_mode = False
+remaining = 0.0
 countdown_start = 0.0
 countdown_duration = 3.0
 player_move = None
@@ -48,6 +51,9 @@ while True:
 
     cv2.rectangle(frame, (x_min, y_min),
                   (x_max, y_max), (0, 255, 0), 2)
+
+    stable_gesture = "WAITING"
+    confidence = 0.0
 
     if background is not None:
 
@@ -169,34 +175,59 @@ while True:
 
                 game_state = "RESULT"
 
-        cv2.putText(frame, f"Raw: {gesture}",(10, 30),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 255), 2)
-        cv2.putText(frame, f"Stable: {stable_gesture}",(10, 60),cv2.FONT_HERSHEY_SIMPLEX,0.7, (0, 255, 0), 2)
-        cv2.putText(frame, f"Confidence: {confidence:.0%}",(10, 90),cv2.FONT_HERSHEY_SIMPLEX,0.7, (255, 255, 255), 2)
-
-        cv2.imshow("Hand Contour", result)
-
         hand = cv2.bitwise_and(roi, roi, mask=closing)
 
-    if game_state == "COUNTDOWN":
-        status = f"Play in: {math.ceil(remaining)}"
-    elif game_state == "RESULT":
-        status = f"{round_result}: {player_move} vs {computer_move}"
-    else:
-        status = "B: capture background | SPACE: play"
+        if debug_mode:
+            cv2.imshow("Background", background)
+            cv2.imshow("Gray Difference", gray)
+            cv2.imshow("Blur", blur)
+            cv2.imshow("Threshold", thresh)
+            cv2.imshow("Opening", opening)
+            cv2.imshow("Closing", closing)
+            cv2.imshow("Isolated Hand", hand)
+            cv2.imshow("Hand Contour", result)
 
-    cv2.putText(frame, status, (10, 430), cv2.FONT_HERSHEY_SIMPLEX,
-                0.6, (0, 255, 255), 2)
-    cv2.putText(frame, f"You: {player_score} | Computer: {computer_score} | Draws: {draw_score}",
-                (10, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    if debug_mode:
+        cv2.imshow("ROI", roi)
 
-    cv2.imshow("ROI", roi)
-    cv2.imshow("Frame", frame)
+    ui = draw_interface(
+        frame,
+        stable_gesture,
+        confidence,
+        game_state,
+        remaining,
+        player_score,
+        computer_score,
+        draw_score,
+        player_move,
+        computer_move,
+        round_result,
+        background is not None,
+    )
+    cv2.imshow("Rock Paper Scissors", ui)
 
     key = cv2.waitKey(1) & 0xFF
 
     if key == ord('b'):
         background = roi.copy()
         print("Background captured")
+
+    if key == ord('d'):
+        debug_mode = not debug_mode
+        if not debug_mode:
+            cv2.destroyAllWindows()
+
+    if key == ord('r'):
+        player_score = 0
+        computer_score = 0
+        draw_score = 0
+        player_move = None
+        computer_move = None
+        round_result = ""
+        remaining = 0.0
+        countdown_start = 0.0
+        game_state = "WAITING"
+        gesture_history.clear()
 
     if key == ord('q'):
         break
