@@ -1,64 +1,284 @@
-# Pierre / Feuille / Ciseaux — OpenCV
 
-Jeu local avec webcam et interface OpenCV. Python 3.9 ou plus récent.
+# Rock Paper Scissors — Computer Vision
 
-## Lancer
+A real-time Rock Paper Scissors game developed in Python using OpenCV.
 
-Depuis la racine du projet, avec l'environnement existant :
+The application recognizes hand gestures through a webcam, classifies them as **Rock**, **Paper**, or **Scissors**, and allows the user to play against a computer opponent.
 
-```sh
-.venv/bin/python src/main.py
+The project was developed as part of a computer vision course. It explores classical image-processing techniques, geometric feature extraction, gesture classification, and temporal stabilization.
+
+## Features
+
+- Real-time webcam acquisition
+- Hand region of interest (ROI)
+- Background calibration and subtraction
+- Binary thresholding and morphological filtering
+- Hand contour extraction
+- Convex hull and convexity defect analysis
+- Geometric gesture classification
+- Temporal stabilization of detected gestures
+- Interactive Rock Paper Scissors gameplay
+- Countdown and score management
+- Graphical interface built with OpenCV
+- Debug mode for inspecting intermediate images
+- Automated unit and pipeline tests
+
+## Technologies
+
+- **Python** — Application logic
+- **OpenCV** — Image processing and visualization
+- **NumPy** — Numerical and image array operations
+- **unittest** — Automated testing
+- **Git / GitHub** — Version control
+
+## Project Structure
+
+```text
+opencv-rock-paper-scissors/
+├── src/
+│   ├── main.py
+│   ├── vision.py
+│   ├── gestures.py
+│   ├── game.py
+│   └── interface.py
+├── tests/
+│   ├── test_game.py
+│   ├── test_gestures.py
+│   └── test_pipeline.py
+├── assets/
+├── docs/
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-Sur Windows : `.venv\Scripts\python.exe src/main.py`.
-Pour installer dans un nouvel environnement : `python -m pip install -r requirements.txt`.
-Une autre caméra peut être sélectionnée avec `--camera 1`.
-`python -m src.main` fonctionne aussi. Importer les modules ne lance pas la webcam.
+### Source Code
 
-## Première utilisation
+| File | Responsibility |
+|------|----------------|
+| `main.py` | Application entry point and component integration |
+| `vision.py` | Image acquisition and processing operations |
+| `gestures.py` | Hand gesture analysis and classification |
+| `game.py` | Game rules and winner determination |
+| `interface.py` | Graphical interface and visual feedback |
 
-1. Fixer la caméra, choisir un fond immobile et éviter le contre-jour.
-2. Retirer la main du cadre puis appuyer sur **B**. Garder le cadre vide pendant la capture d'environ une seconde.
-3. Placer la main entière dans le cadre, doigts orientés vers le haut et avant-bras entrant par le bas.
-4. Pour adapter la reconnaissance à votre main, montrer **pierre** puis appuyer sur **1**. Garder la pose jusqu'à la fin du compteur de 20 échantillons. Répéter avec **2** pour feuille et **3** pour ciseaux. Le système laisse une seconde après la touche pour prendre la pose.
-5. Une fois les trois gestes mémorisés, les profils personnalisés remplacent les règles générales. Appuyer sur **Espace** pour une manche de trois secondes ; garder le geste stable à la fin.
+### Tests
 
-L'apprentissage est propre à la session. **B** efface les profils, annule la manche et recapture le fond, sans effacer les scores. Refaire les trois gestes après un déplacement de caméra ou un changement important de lumière. **R** remet les scores à zéro et annule la manche, mais conserve le fond et les profils.
+| File | Responsibility |
+|------|----------------|
+| `test_game.py` | Game rules and computer choices |
+| `test_gestures.py` | Gesture recognition logic |
+| `test_pipeline.py` | Vision pipeline and integration behavior |
 
-| Touche | Action |
-| --- | --- |
-| B | Capture du fond sur plusieurs images |
-| 1 / 2 / 3 | Apprendre pierre / feuille / ciseaux |
-| Espace | Lancer une manche |
-| D | Afficher/masquer les diagnostics |
-| R | Réinitialiser le jeu |
-| Q ou Échap | Quitter |
+## Installation
 
-Cliquer dans une fenêtre OpenCV pour lui donner le focus clavier.
+### 1. Clone the Repository
 
-## Détection et limites
-
-- Soustraction du fond avec compensation d'une variation uniforme d'exposition et seuil tenant compte du bruit observé.
-- Nettoyage morphologique, rejet des contours trop petits, multiples ou coupés sur les bords supérieur et latéraux.
-- Estimation de la paume par transformée de distance ; retrait de la partie inférieure de l'avant-bras avant de compter les creux entre doigts.
-- Profils personnalisés : médiane de 20 observations pour chacun des trois gestes, avec rejet des exemples trop éloignés ou ambigus.
-- Stabilisation pendant 0,35 seconde. La barre représente la durée de stabilité, **pas une probabilité que le geste soit correct**.
-- Un geste absent, ambigu ou encore instable à la fin d'une manche ne donne aucun point.
-
-Cette méthode classique OpenCV n'est pas un modèle de suivi des articulations. Elle suppose une main verticale, un fond stable et une silhouette bien séparée du fond. Elle n'assure pas la reconnaissance dans toutes les orientations, avec des objets en mouvement derrière la main ou une segmentation dégradée. L'apprentissage ne répare pas un mauvais masque.
-
-En mode **D**, `Hand Mask` montre la silhouette analysée et `Hand Contour` montre le contour vert, l'enveloppe bleue, la paume et la ligne orange de coupe de l'avant-bras. Si le masque inclut le décor ou coupe la main, recapturer le fond et ajuster l'éclairage.
-
-## Organisation et vérifications
-
-- `src/vision.py` : capture du fond, segmentation et extraction des caractéristiques.
-- `src/gestures.py` : règles, profils personnalisés et stabilisation.
-- `src/game.py` : règles et état d'une manche.
-- `src/interface.py` : dessin de l'interface.
-- `src/main.py` : caméra, clavier et coordination.
-
-```sh
-.venv/bin/python -B -m unittest discover -s tests -v
+```bash
+git clone https://github.com/voccam/opencv-rock-paper-scissors.git
+cd opencv-rock-paper-scissors
 ```
 
-Les tests couvrent les règles, les changements d'état, la caméra simulée et des silhouettes synthétiques à plusieurs tailles. Ils ne mesurent pas la précision sur de vraies mains. Pour valider à la webcam, essayer chaque geste sur plusieurs manches, en variant légèrement la distance, et noter les erreurs entre pierre, feuille, ciseaux et geste invalide.
+### 2. Create a Virtual Environment
+
+On macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### 3. Install Dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+A working webcam is required.
+
+## Running the Application
+
+From the repository root:
+
+```bash
+python src/main.py
+```
+
+### Controls
+
+| Key | Action |
+|-----|--------|
+| `B` | Capture/calibrate the background |
+| `SPACE` | Start a new round |
+| `R` | Reset the game |
+| `D` | Toggle debug visualization |
+| `Q` | Quit |
+
+### How to Play
+
+1. Launch the application.
+2. Position yourself in front of the webcam.
+3. Remove your hand from the detection region.
+4. Press `B` to capture the background.
+5. Place your hand inside the designated ROI.
+6. Press `SPACE` to start a round.
+7. Form your gesture during the countdown.
+8. The program recognizes the gesture and compares it with the computer's choice.
+9. The winner and updated scores appear in the interface.
+
+Stable illumination and a relatively static background are recommended.
+
+## Computer Vision Pipeline
+
+The application uses a classical computer vision pipeline rather than a trained neural network.
+
+### 1. Image Acquisition
+
+Frames are continuously acquired from the webcam using OpenCV. A region of interest (ROI) limits the processing area.
+
+### 2. Background Subtraction
+
+A reference background is captured during calibration.
+
+Subsequent frames are compared with this reference to isolate moving or newly introduced objects.
+
+### 3. Binary Segmentation
+
+Image differences are converted into a binary mask using thresholding.
+
+Morphological operations reduce noise and improve the segmentation of the hand.
+
+### 4. Contour Extraction
+
+Contours are extracted from the processed mask to identify the hand region.
+
+### 5. Geometric Feature Extraction
+
+The algorithm analyzes geometric features of the hand contour, including:
+
+- Convex hull
+- Convexity defects
+- Relationships between contour geometry and finger positions
+
+These features are used to distinguish hand configurations.
+
+### 6. Gesture Classification
+
+The extracted geometric features are evaluated to identify one of three gestures:
+
+- **ROCK** — Closed fist
+- **PAPER** — Open hand
+- **SCISSORS** — Two extended fingers
+
+Ambiguous or invalid detections can be rejected.
+
+### 7. Temporal Stabilization
+
+Recognition is stabilized over successive video frames to reduce fluctuations caused by segmentation noise and small hand movements.
+
+## Game Logic
+
+The computer randomly selects one of the three gestures.
+
+The winner is determined according to the traditional rules:
+
+- Rock beats Scissors
+- Paper beats Rock
+- Scissors beats Paper
+- Identical gestures result in a draw
+
+The application tracks wins, losses, and draws.
+
+## Experimental Validation
+
+The gesture recognition algorithm was evaluated using 60 trials, with 20 trials for each gesture.
+
+### Confusion Matrix
+
+Rows represent the actual gesture, while columns represent the predicted gesture.
+
+| Actual / Predicted | Rock | Paper | Scissors | Other |
+|--------------------|-----:|------:|---------:|------:|
+| Rock               | 17   | 0     | 0        | 3     |
+| Paper              | 0    | 20    | 0        | 0     |
+| Scissors           | 0    | 0     | 20       | 0     |
+
+### Recognition Results
+
+| Gesture | Recognition Rate |
+|---------|-----------------:|
+| Rock | 85% |
+| Paper | 100% |
+| Scissors | 100% |
+| **Overall** | **95%** |
+
+**57 out of 60 gestures were correctly recognized.**
+
+No confusion between valid gesture classes was observed during this experimental campaign.
+
+The three unsuccessful trials involved an unrecognized or invalid Rock gesture.
+
+### Algorithm Improvement
+
+An initial evaluation revealed difficulties in recognizing the closed fist.
+
+Before optimization, Rock was correctly identified in 9 out of 19 trials, corresponding to **47.37% accuracy**.
+
+After optimization, recognition improved to **85%**, representing an increase of **37.63 percentage points**.
+
+These observations illustrate the importance of experimental testing and iterative algorithm refinement.
+
+### Automated Tests
+
+The project includes 27 automated tests covering game logic, gesture recognition, and processing pipeline behavior.
+
+All 27 tests passed during the latest local validation.
+
+Run the tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Limitations
+
+Although the algorithm achieved a 95% recognition rate during the experimental campaign, several limitations remain:
+
+- Sensitivity to lighting variations
+- Dependence on background calibration
+- Potential errors caused by complex backgrounds
+- Sensitivity to hand orientation and apparent size
+- Limited evaluation across different users
+- Difficulty recognizing some fist configurations
+
+The reported results describe performance under the tested conditions and do not guarantee equivalent performance in all environments.
+
+## Future Improvements
+
+Possible extensions include:
+
+- Adaptive background subtraction
+- Improved hand segmentation
+- Automatic ROI detection
+- Evaluation across multiple users
+- Robustness testing under different lighting conditions
+- Machine-learning-based gesture classification
+- Additional game modes
+
+## Author
+
+**Mathis Vandesmal**
+
+Computer Vision Project  
+ECAM Brussels — Electrical Engineering
+
+## License
+
+No license has been specified for this repository.
