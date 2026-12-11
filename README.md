@@ -7,6 +7,14 @@ The application recognizes hand gestures through a webcam, classifies them as **
 
 The project was developed as part of a computer vision course. It explores classical image-processing techniques, geometric feature extraction, gesture classification, and temporal stabilization.
 
+## Application Preview
+
+![Game interface](assets/play.png)
+
+## Debug Visualization
+
+![Computer vision pipeline](assets/contour.png)
+
 ## Features
 
 - Real-time webcam acquisition
@@ -22,6 +30,14 @@ The project was developed as part of a computer vision course. It explores class
 - Graphical interface built with OpenCV
 - Debug mode for inspecting intermediate images
 - Automated unit and pipeline tests
+- Multi-frame median background calibration
+- Noise-adaptive foreground segmentation
+- Global exposure change compensation
+- Forearm removal using distance transform
+- Scale-adaptive convexity defect filtering
+- Optional user-specific gesture learning
+- Time-based gesture stabilization
+- Rejection of ambiguous gestures
 
 ## Technologies
 
@@ -110,16 +126,26 @@ From the repository root:
 ```bash
 python src/main.py
 ```
+To select a specific camera:
+
+```bash
+python src/main.py --camera 1
+```
+
+The default camera index is `0`.
 
 ### Controls
 
 | Key | Action |
 |-----|--------|
-| `B` | Capture/calibrate the background |
+| `B` | Calibrate or recalibrate the background |
+| `1` | Learn the Rock gesture |
+| `2` | Learn the Paper gesture |
+| `3` | Learn the Scissors gesture |
 | `SPACE` | Start a new round |
-| `R` | Reset the game |
+| `R` | Reset the game scores |
 | `D` | Toggle debug visualization |
-| `Q` | Quit |
+| `Q` / `ESC` | Quit the application |
 
 ### How to Play
 
@@ -138,6 +164,122 @@ Stable illumination and a relatively static background are recommended.
 ## Computer Vision Pipeline
 
 The application uses a classical computer vision pipeline rather than a trained neural network.
+
+
+## Computer Vision Pipeline
+
+The application combines classical computer vision techniques with an optional example-based gesture classifier. No pre-trained neural network or external training dataset is required.
+
+### 1. Image Acquisition and ROI
+
+Frames are continuously acquired from the webcam using OpenCV and horizontally flipped to provide a mirror-like user experience.
+
+The region of interest (ROI) is defined using relative coordinates, allowing the application to adapt to different camera resolutions.
+
+### 2. Background Calibration
+
+The background is captured over approximately one second, using between 5 and 30 frames.
+
+A pixel-wise median is computed to obtain a reference background. The median absolute deviation from this reference is also calculated to estimate local background noise.
+
+This approach is more robust than using a single reference frame.
+
+### 3. Adaptive Foreground Segmentation
+
+Each incoming frame is smoothed using a 5x5 Gaussian filter and compared with the reference background.
+
+Global exposure variations are compensated using the median difference between the current frame and the background, independently for each color channel.
+
+A noise-adaptive threshold is then applied:
+
+    T = max(22, 6 * noise + 12)
+
+A pixel is classified as foreground when the absolute compensated difference exceeds the threshold in at least one color channel.
+
+### 4. Morphological Filtering
+
+The binary mask is processed using a 5x5 elliptical structuring element.
+
+- Morphological opening removes small foreground artifacts.
+- Morphological closing fills small gaps and improves contour continuity.
+
+### 5. Hand Contour Extraction
+
+External contours are extracted from the binary mask.
+
+The largest relevant contour is selected as the hand candidate. Invalid configurations are rejected, including:
+
+- Insufficient contour area
+- Multiple significant foreground objects
+- Excessive occupation of the ROI
+- Hand clipping at the upper or lateral ROI boundaries
+
+### 6. Palm Localization and Forearm Removal
+
+A Euclidean distance transform is applied to the filled hand silhouette.
+
+The maximum distance in the upper part of the silhouette provides an estimate of the palm center and radius.
+
+The lower forearm is removed using a horizontal cut located approximately 1.25 palm radii below the estimated palm center.
+
+This reduces false convexity defects caused by the wrist and forearm.
+
+The resulting contour is simplified using polygonal approximation.
+
+### 7. Geometric Feature Extraction
+
+The algorithm computes the convex hull and convexity defects of the simplified hand contour.
+
+A convexity defect is accepted as a potential finger gap when:
+
+- Its angle is below 95 degrees.
+- Its depth exceeds the maximum of 8 pixels and 35% of the estimated palm radius.
+- Its geometric position is consistent with a gap between upright fingers.
+
+The algorithm also extracts five geometric features:
+
+- Solidity: contour area divided by convex hull area
+- Extent: contour area divided by bounding rectangle area
+- Bounding rectangle aspect ratio
+- Normalized finger gap count
+- Normalized vertical palm position
+
+### 8. Rule-Based Gesture Classification
+
+The default classifier combines the number of valid finger gaps with the solidity of the hand contour.
+
+| Valid finger gaps | Solidity | Classification |
+|-------------------|----------|----------------|
+| 0 | Any | Rock |
+| 1 | >= 0.90 | Rock |
+| 1 | < 0.90 | Scissors |
+| 3 or 4 | Any | Paper |
+| Other | Any | Unknown |
+
+The solidity criterion helps distinguish compact fists from gestures containing separated fingers.
+
+### 9. Optional Personalized Gesture Learning
+
+The user can optionally record examples of each gesture using the keys 1, 2 and 3.
+
+For each gesture, the system collects 20 geometric feature vectors and computes their component-wise median.
+
+Once all three profiles are available, classification is performed using a scaled Euclidean distance between the current feature vector and the stored profiles.
+
+Predictions are rejected when the closest profile is too distant or when the two closest profiles are insufficiently separated.
+
+The profiles are stored in memory for the current session and are cleared when the background is recalibrated.
+
+### 10. Temporal Stabilization
+
+A gesture must remain unchanged for at least 0.35 seconds before being accepted.
+
+This time-based approach is independent of the number of frames processed during that interval.
+
+Invalid detections immediately reset the stabilization process, preventing previously recognized gestures from being reused incorrectly.
+
+The stabilization percentage displayed in the interface represents temporal progress, not statistical classification confidence.
+
 
 ### 1. Image Acquisition
 
@@ -259,6 +401,14 @@ Although the algorithm achieved a 95% recognition rate during the experimental c
 - Difficulty recognizing some fist configurations
 
 The reported results describe performance under the tested conditions and do not guarantee equivalent performance in all environments.
+
+## Segmentation Limitations
+
+![Segmentation failure](assets/segmentation_failure.png)
+
+Background subtraction may produce incorrect
+segmentation when additional foreground objects
+enter the region of interest.
 
 ## Future Improvements
 
