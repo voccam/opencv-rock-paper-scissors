@@ -63,7 +63,7 @@ def _symbol(ui, move, cx, cy, color):
 
 def draw_interface(frame, stable_gesture, confidence, game_state, remaining,
                    player_score, computer_score, draw_score, player_move,
-                   computer_move, round_result, background_ready):
+                   computer_move, round_result, background_ready, status_message=""):
     """Return a fixed-size dashboard; preserve the input image and its overlays."""
     ui = np.full((800, 1120, 3), BG, dtype=np.uint8)
     _panel(ui, 24, 24, 46, 46, MINT, 13)
@@ -98,7 +98,7 @@ def draw_interface(frame, stable_gesture, confidence, game_state, remaining,
     _text(ui, "03  /  DETECTION", 736, 273, 0.48, MUTED)
     _text(ui, GESTURES.get(stable_gesture, stable_gesture), 736, 308, 0.74, WHITE, 2)
     confidence = max(0.0, min(1.0, confidence))
-    _text(ui, "Stabilite du geste", 736, 336, 0.42, MUTED)
+    _text(ui, "Stabilisation (pas precision)", 736, 336, 0.42, MUTED)
     _text(ui, f"{confidence:.0%}", 1030, 336, 0.45, MINT)
     _panel(ui, 736, 351, 340, 8, BORDER, 4)
     if confidence > 0:
@@ -139,8 +139,8 @@ def draw_interface(frame, stable_gesture, confidence, game_state, remaining,
         _center(ui, "Appuyez sur ESPACE", 906, 621, 0.6, MINT)
         _center(ui, "puis montrez votre geste.", 906, 653, 0.48, MUTED)
 
-    _text(ui, "CONSEIL", 40, 679, 0.4, MINT)
-    _text(ui, "Main dans le cadre vert, fond uni et lumiere stable.", 40, 702, 0.47, MUTED)
+    _text(ui, "GUIDE / APPRENTISSAGE", 40, 679, 0.4, MINT)
+    _text(ui, status_message or "Main verticale, avant-bras vers le bas.", 40, 702, 0.43, MUTED)
     cv2.line(ui, (24, 730), (1096, 730), BORDER, 1)
     for x, key, label in ((24, "B", "Calibrer"), (210, "ESPACE", "Jouer"),
                            (452, "R", "Reinitialiser"), (697, "D", "Debug"), (908, "Q", "Quitter")):
